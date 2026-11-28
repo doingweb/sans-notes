@@ -38,6 +38,55 @@ Throwaway code, deployed to `https://sans-notes.web.app` — deliberately
 anything that changes the design has been decided. If PRF is unavailable on a
 must-have target, stop and rethink unlock before building more.
 
+### Findings so far
+
+- **A synced passkey gives the same PRF output on every device.** One Google
+  Password Manager passkey produced identical output on a Pixel 7 (Chrome 157)
+  and a Mac (Chrome, after updating from 149). HKDF → wrap → unwrap → decrypt
+  works on both. The design's central assumption holds for Google Password
+  Manager.
+- **Browser support is not passkey support.** Mac Chrome 149 reported PRF as
+  supported, then saved a new passkey to its own profile store (AAGUID
+  `adce0002-35bc-c60a-648b-0b25f1f05503`), which returned
+  `prf.enabled: false`. Setup must check `prf.enabled` on the created passkey,
+  not the browser's capability report.
+- **A synced passkey can be slow to reach, or absent from, another device.**
+  The passkey was in the Google account (visible on passwords.google.com) and
+  the Mac was signed in, syncing, and enrolled for passkeys, yet Chrome didn't
+  offer it until Chrome was updated and restarted. The app can't see or fix
+  this, so it must never promise that other devices can unlock, and the
+  passphrase stays a full way in.
+- **The cross-device QR route failed.** Choosing "use a phone, tablet, or
+  security key" on the Mac and scanning with the Pixel 7 reported "no passkeys
+  available", though the passkey existed in Google Password Manager. Unexplained;
+  not something to rely on.
+- **`navigator.storage.persist()` is refused in an ordinary tab** on both
+  Android Chrome and Mac Chrome.
+- **On Android Chrome, `visibilitychange` → `hidden` fires for every way of
+  leaving the page**: switching tabs, switching apps, and turning the screen
+  off. It arrives 0.1–0.4 s after `blur`, and `visible` arrives on return. In
+  waits of up to 40 s, the page was never frozen or unloaded (no `freeze` or
+  `pagehide`), so locking on `hidden` is sufficient there.
+- **On Mac Chrome, `hidden` is immediate for some exits and late for others.**
+  Switching tabs and minimizing fire `hidden` within 2 ms of `blur`. Locking
+  the screen fires it 1.5 s after `blur`. Switching apps with ⌘-Tab fires
+  `blur` at once but not `hidden`: Chrome reports a window hidden only once
+  another window fully covers it, which in the test took dragging one over it.
+  So on the desktop, an app switch that leaves the window visible is covered
+  only by the idle timer, unless the app also reacts to `blur`, which fires for
+  things that shouldn't lock (the passkey prompt, the address bar).
+
+- **The spike page could not be installed, so `persist()` when installed is
+  unmeasured.** Android Chrome's install option said "This app cannot be
+  installed", so only a shortcut was possible; it opens an ordinary tab
+  (`isStandalone: false`), and `persist()` was still refused. The spike's manifest has no icons and there is no service worker,
+  so Chrome had nothing to install; the question carries over to M8, when the
+  app becomes a real PWA.
+
+Not tested, by choice: iPhone Safari (in the browser and installed), Mac
+Safari, and iCloud Keychain passkeys — so Safari's PRF support, its lifecycle
+events, and its storage eviction are all unmeasured.
+
 ## M1 — Toolchain and deploy
 
 - `.gitignore`, `.editorconfig`.
