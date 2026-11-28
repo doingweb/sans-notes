@@ -14,11 +14,14 @@ write its detailed implementation plan with the `writing-plans` skill (into
 permanently, empty Trash) · raw Markdown editor with continuous autosave · an
 optional title, separate from the body · note list sorted by last edit, showing
 each note's display title · passkey unlock with passphrase fallback · auto-lock
-when idle (a setting, default 5 minutes) and when hidden · export · import
-(restore and same-vault merge) · `sans-decrypt.mjs` · installable, offline,
-asks before updating.
+when idle (a setting, default 5 minutes), when hidden, and when the window
+loses focus · export · import (restore and same-vault merge) ·
+`sans-decrypt.mjs` · installable, offline, asks before updating.
 
-**Out:** everything in [`ideas.md`](ideas.md).
+**Targets:** Chrome on Android and on macOS — the platforms M0 measured.
+
+**Out:** everything in [`ideas.md`](ideas.md), including Safari and the
+iPhone.
 
 ## M0 — Spike: prove the platform
 
@@ -173,8 +176,11 @@ missing feature that's in scope.
 
 ## M6 — Locking
 
-- Lock on idle and when hidden. Save first, then drop the master key and every
-  decrypted note, and clear the editor.
+- Lock on idle, when hidden (`visibilitychange`), and when the window loses
+  focus (`blur`), which M0 showed is the only prompt signal for a desktop app
+  switch. Focus loss caused by the app's own system prompts doesn't lock: the
+  passkey prompt, and the file picker for import. Save first, then drop the
+  master key and every decrypted note, and clear the editor.
 - A setting for the idle timeout, default 5 minutes.
 
 **Done when:** locking is impossible to miss and never loses a keystroke.
@@ -195,7 +201,9 @@ same export decrypts on the command line.
 
 ## M8 — PWA
 
-- Web app manifest and icons; installable on iOS and Android.
+- Web app manifest and icons; installable in Chrome on Android.
+- Measure `navigator.storage.persist()` once installed — the question M0
+  couldn't answer.
 - Service worker: precache the build, serve it offline, cache named by build
   digest (the songbook pattern).
 - Commit SHA stamped into `sw.js`.

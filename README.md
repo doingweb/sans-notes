@@ -9,7 +9,8 @@ Notes are encrypted on your device before they are stored, unlocked with your
 device's screen lock through a passkey, and can always be exported and decrypted
 **without this app**, using a short script and a passphrase only you know.
 
-**Status:** pre-MVP. See [`docs/plan.md`](docs/plan.md).
+**Status:** pre-MVP. See [`docs/plan.md`](docs/plan.md). It targets Chrome on
+Android and macOS; Safari and the iPhone are untested and not supported.
 
 ## Tenets
 
@@ -35,16 +36,18 @@ device's screen lock through a passkey, and can always be exported and decrypted
   key:
   - **Your passkey**, for everyday use. Unlocking is your device's own screen
     lock prompt. The passkey's [PRF extension](https://w3c.github.io/webauthn/#prf-extension)
-    derives a key only after that check passes. Passkeys sync through iCloud
-    Keychain or Google Password Manager, so your other devices can unlock the
-    same vault.
+    derives a key only after that check passes. A passkey saved to Google
+    Password Manager syncs to your other devices, which can then unlock the
+    same vault — though it can take a while to reach a new device, which is
+    one reason the passphrase always works too.
   - **Your passphrase**, for recovery and for decrypting exports outside the
     app. It is stretched with PBKDF2-SHA-256 (600,000 iterations). Keep it in a
     password manager; it is the one secret that, if lost along with your
     passkey, makes your notes unrecoverable by anyone.
-- **The app locks itself** after a few idle minutes (configurable) and whenever
-  it is hidden — switching tabs or apps, or turning your phone's screen off.
-  Edits are saved continuously, and saved before locking.
+- **The app locks itself** after a few idle minutes (configurable), whenever
+  it is hidden — switching tabs or apps, or turning your phone's screen off —
+  and whenever its window loses focus. Edits are saved continuously, and saved
+  before locking.
 - **The browser enforces that the app cannot phone home.** Pages are served
   with a Content Security Policy that forbids every outbound network
   connection.
@@ -71,9 +74,9 @@ makes updates transparent; it does not make a malicious host impossible.
 Reproducible builds that let you verify the deployed bundle are on the
 [ideas list](docs/ideas.md).
 
-**Browser storage can be wiped.** Clearing site data deletes your notes, and
-Safari deletes data from sites you haven't visited in a while unless the app is
-installed to your home screen. Install the app, and export regularly.
+**Browser storage can be wiped.** Clearing site data deletes your notes, and a
+browser may clear the storage of sites it doesn't consider important. Install
+the app, and export regularly.
 
 ## Getting your notes out
 

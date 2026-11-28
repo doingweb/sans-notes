@@ -212,3 +212,16 @@ Follow the system's dark mode.
 
 **Depends on:** the visual design settling first, so there is one palette to
 derive the other from.
+
+## Safari and the iPhone
+
+Support Safari on macOS and iOS, and passkeys saved to iCloud Keychain.
+
+Out of the MVP because M0 didn't test them, so nothing is known first-hand
+about Safari's PRF support, when it fires `visibilitychange`, or how its
+eviction of storage for sites that aren't installed would treat a vault.
+
+**Depends on:** running the M0 measurements there — PRF with an iCloud
+Keychain passkey, the same output on two Apple devices, lifecycle events in
+the browser and installed to the home screen, and `persist()` — and on the
+eviction rule not putting notes at risk for people who don't install the app.
