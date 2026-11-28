@@ -2,49 +2,26 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A placeholder Sans Notes page, built by a pinned Bun + TypeScript
-toolchain, deployed by GitHub Actions to Firebase Hosting at
-`https://sans.apps.theantes.family`, with a Content Security Policy the browser
-demonstrably enforces.
+**Goal:** A placeholder Sans Notes page, built by a pinned Bun + TypeScript toolchain, deployed by GitHub Actions to Firebase Hosting at `https://sans.apps.theantes.family`, with a Content Security Policy the browser demonstrably enforces.
 
-**Architecture:** No framework and no runtime dependencies. `scripts/build.ts`
-bundles `src/app/main.ts` with `Bun.build` (unminified, linked source map) and
-copies the static page beside it into `dist/`, which Firebase Hosting serves
-as-is. Security headers live only in `firebase.json`; the dev server reads them
-from there, and a test pins their values, so production, development, and the
-tests can't disagree.
+**Architecture:** No framework and no runtime dependencies. `scripts/build.ts` bundles `src/app/main.ts` with `Bun.build` (unminified, linked source map) and copies the static page beside it into `dist/`, which Firebase Hosting serves as-is. Security headers live only in `firebase.json`; the dev server reads them from there, and a test pins their values, so production, development, and the tests can't disagree.
 
-**Tech Stack:** Bun 1.4.4 (runtime, bundler, test runner) · TypeScript 7.0.2
-(`tsc --noEmit` only) · Biome 2.6.9 (format + lint) · Firebase Hosting ·
-GitHub Actions.
+**Tech Stack:** Bun 1.4.4 (runtime, bundler, test runner) · TypeScript 7.0.2 (`tsc --noEmit` only) · Biome 2.6.9 (format + lint) · Firebase Hosting · GitHub Actions.
 
 ---
 
 ## Before you start
 
-- **Read** `CLAUDE.md` (security rules, toolchain, conventions), `README.md`
-  (architecture), and the M1 section of `docs/plan.md`.
-- **Work in a worktree** on a branch, never in the main checkout. Task 8 merges
-  to `main`, which is what triggers the first deploy.
-- **Every commit** goes through the `writing-commit-messages` skill: a gitmoji
-  subject and a body explaining why. Each task suggests a subject; write the
-  body yourself.
-- **When `bun run check` reports formatting**, run `bunx biome check --write .`
-  and check again. The code in this plan is written to Biome's style, but
-  Biome is the judge — including of Markdown, this plan among it.
-- **Steps marked 👤 need the maintainer** — a browser sign-in, the Firebase
-  console, or DNS. Stop and ask; don't work around them.
-- The versions below were verified working together before this plan was
-  written: TS 7.0.2 typechecks the config as given, `Bun.build` produces
-  byte-identical output on repeated builds, and Biome 2.6.9 formats Markdown
-  (it re-aligns tables) as well as TS, JSON, HTML, and CSS.
+- **Read** `CLAUDE.md` (security rules, toolchain, conventions), `README.md` (architecture), and the M1 section of `docs/plan.md`.
+- **Work in a worktree** on a branch, never in the main checkout. Task 8 merges to `main`, which is what triggers the first deploy.
+- **Every commit** goes through the `writing-commit-messages` skill: a gitmoji subject and a body explaining why. Each task suggests a subject; write the body yourself.
+- **When `bun run check` reports formatting**, run `bunx biome check --write .` and check again. The code in this plan is written to Biome's style, but Biome is the judge — including of Markdown, this plan among it.
+- **Steps marked 👤 need the maintainer** — a browser sign-in, the Firebase console, or DNS. Stop and ask; don't work around them.
+- The versions below were verified working together before this plan was written: TS 7.0.2 typechecks the config as given, `Bun.build` produces byte-identical output on repeated builds, and Biome 2.6.9 formats Markdown as well as TS, JSON, HTML, and CSS — with `proseWrap: "never"`, it keeps each paragraph on one line and leaves code blocks alone.
 
 ## Deviations from `docs/plan.md`
 
-The M1 section lists a service-worker CSP exception, `no-cache` on `/sw.js`,
-and build entries for the service worker and `sans-decrypt.mjs`. Neither file
-exists until M8 and M7, so this plan leaves them to those milestones and Task
-11 moves the bullets there.
+The M1 section lists a service-worker CSP exception, `no-cache` on `/sw.js`, and build entries for the service worker and `sans-decrypt.mjs`. Neither file exists until M8 and M7, so this plan leaves them to those milestones and Task 11 moves the bullets there.
 
 ## File structure
 
@@ -75,6 +52,7 @@ exists until M8 and M7, so this plan leaves them to those milestones and Task
 ### Task 1: Repository basics
 
 **Files:**
+
 - Create: `.bun-version`, `.editorconfig`, `.gitignore`
 
 - [ ] **Step 1: Pin Bun**
@@ -119,6 +97,7 @@ firebase-debug.log
 - [ ] **Step 4: Confirm the local Bun matches**
 
 Run: `bun --version`
+
 Expected: `1.4.4`. If not, run `bun upgrade` (or install 1.4.4) first.
 
 - [ ] **Step 5: Commit**
@@ -134,9 +113,9 @@ Suggested subject: `🔧 Pin Bun and add editor and ignore defaults`
 ### Task 2: Dev tooling
 
 **Files:**
+
 - Create: `package.json`, `tsconfig.json`, `biome.json`, `src/app/main.ts`
 - Generated: `bun.lock`
-- Reformatted: Markdown tables in `README.md` and `docs/format.md`
 
 - [ ] **Step 1: Package manifest**
 
@@ -159,9 +138,8 @@ Suggested subject: `🔧 Pin Bun and add editor and ignore defaults`
 - [ ] **Step 2: Install the three dev dependencies, pinned exactly**
 
 Run: `bun add --dev --exact typescript@7.0.2 @types/bun@1.4.5 @biomejs/biome@2.6.9`
-Expected: `package.json` gains a `devDependencies` block with those exact
-versions (no `^`), and `bun.lock` is created. These are the only dependencies
-`CLAUDE.md` allows; never add another without asking.
+
+Expected: `package.json` gains a `devDependencies` block with those exact versions (no `^`), and `bun.lock` is created. These are the only dependencies `CLAUDE.md` allows; never add another without asking.
 
 - [ ] **Step 3: TypeScript config**
 
@@ -189,8 +167,7 @@ versions (no `^`), and `bun.lock` is created. These are the only dependencies
 }
 ```
 
-`tsc` only typechecks; Bun does all compiling. `allowImportingTsExtensions`
-lets relative imports name their `.ts` file explicitly, which this repo does.
+`tsc` only typechecks; Bun does all compiling. `allowImportingTsExtensions` lets relative imports name their `.ts` file explicitly, which this repo does.
 
 - [ ] **Step 4: Biome config**
 
@@ -221,6 +198,11 @@ lets relative imports name their `.ts` file explicitly, which this repo does.
       "quoteStyle": "double"
     }
   },
+  "markdown": {
+    "formatter": {
+      "proseWrap": "never"
+    }
+  },
   "assist": {
     "enabled": true,
     "actions": {
@@ -232,8 +214,7 @@ lets relative imports name their `.ts` file explicitly, which this repo does.
 }
 ```
 
-`useIgnoreFile` makes Biome skip everything in `.gitignore`, including `dist/`
-and `node_modules/`.
+`useIgnoreFile` makes Biome skip everything in `.gitignore`, including `dist/` and `node_modules/`. `proseWrap: "never"` puts every Markdown paragraph and list item on one line, so `bun run check` fails on hard-wrapped prose and `--write` unwraps it. `lineWidth` applies to code, not to prose.
 
 - [ ] **Step 5: A placeholder entry point, so `tsc` has something to check**
 
@@ -260,28 +241,13 @@ function markReady(body: HTMLElement): void {
 }
 ```
 
-- [ ] **Step 6: Format everything once**
-
-Run: `bunx biome check --write .`
-Expected: Biome reports fixes in Markdown files with tables (`README.md`,
-`docs/format.md`, possibly this plan) — it re-aligns their columns. Nothing
-else should change. Inspect with `git diff -- '*.md'`: only table padding.
-
-- [ ] **Step 7: Run the checks**
+- [ ] **Step 6: Run the checks**
 
 Run: `bun run check`
-Expected: `tsc` prints nothing, then Biome prints `Checked N files … No fixes
-applied.` Exit code 0.
 
-- [ ] **Step 8: Commit**
+Expected: `tsc` prints nothing, then Biome prints `Checked N files … No fixes applied.` Exit code 0. The docs are already in Biome's Markdown format, one line per paragraph; if Biome reports a Markdown file, someone hard-wrapped it — run `bunx biome check --write .` to unwrap it, and confirm with `git diff` that only line breaks changed.
 
-Two commits, so the formatting doesn't hide in the tooling change:
-
-```bash
-git add -- '*.md'
-```
-
-Suggested subject: `🎨 Align the Markdown tables the way Biome formats them`
+- [ ] **Step 7: Commit**
 
 ```bash
 git add package.json bun.lock tsconfig.json biome.json src/app/main.ts
@@ -293,11 +259,10 @@ Suggested subject: `🔧 Add the TypeScript and Biome toolchain, pinned exactly`
 
 ### Task 3: Reading the headers out of `firebase.json`
 
-`firebase.json` is the single source of truth for security headers. The dev
-server (Task 6) and the header test (Task 4) both need "the headers Firebase
-applies to every path", so that reading lives in one pure function.
+`firebase.json` is the single source of truth for security headers. The dev server (Task 6) and the header test (Task 4) both need "the headers Firebase applies to every path", so that reading lives in one pure function.
 
 **Files:**
+
 - Create: `scripts/headers.ts`
 - Test: `scripts/headers.test.ts`
 
@@ -330,6 +295,7 @@ test("is empty when firebase.json sets no headers", () => {
 - [ ] **Step 2: Run them to see them fail**
 
 Run: `bun test scripts/headers.test.ts`
+
 Expected: FAIL — `Cannot find module './headers.ts'`.
 
 - [ ] **Step 3: Implement**
@@ -372,13 +338,14 @@ export function headersForEveryPath(
 - [ ] **Step 4: Run them to see them pass**
 
 Run: `bun test scripts/headers.test.ts`
+
 Expected: PASS, 2 tests.
 
 - [ ] **Step 5: Check**
 
 Run: `bun run check`
-Expected: exit 0. If Biome reformats, run `bunx biome check --write .` and
-re-run.
+
+Expected: exit 0. If Biome reformats, run `bunx biome check --write .` and re-run.
 
 - [ ] **Step 6: Commit**
 
@@ -393,6 +360,7 @@ Suggested subject: `✨ Read the every-path headers out of firebase.json`
 ### Task 4: Hosting config and its security headers
 
 **Files:**
+
 - Create: `firebase.json`, `.firebaserc`
 - Test: `firebase.test.ts`
 
@@ -470,6 +438,7 @@ function parseCsp(policy: string): Record<string, string[]> {
 - [ ] **Step 2: Run it to see it fail**
 
 Run: `bun test firebase.test.ts`
+
 Expected: FAIL — Bun can't read `firebase.json` (`ENOENT`).
 
 - [ ] **Step 3: Write the hosting config**
@@ -509,18 +478,18 @@ Expected: FAIL — Bun can't read `firebase.json` (`ENOENT`).
 }
 ```
 
-`style-src 'self'` also blocks `<style>` blocks and `style="…"` attributes in
-markup, and `script-src 'self'` blocks inline `<script>` bodies. All CSS goes
-in `.css` files and all script in the bundle.
+`style-src 'self'` also blocks `<style>` blocks and `style="…"` attributes in markup, and `script-src 'self'` blocks inline `<script>` bodies. All CSS goes in `.css` files and all script in the bundle.
 
 - [ ] **Step 4: Run it to see it pass**
 
 Run: `bun test firebase.test.ts`
+
 Expected: PASS, 11 tests.
 
 - [ ] **Step 5: Check**
 
 Run: `bun run check && bun test`
+
 Expected: exit 0; all tests pass.
 
 - [ ] **Step 6: Commit**
@@ -536,6 +505,7 @@ Suggested subject: `🔒️ Serve a strict Content-Security-Policy from Firebase
 ### Task 5: The build
 
 **Files:**
+
 - Create: `scripts/build.ts`, `src/app/index.html`, `src/app/style.css`
 - Test: `scripts/build.test.ts`
 
@@ -593,6 +563,7 @@ test("replaces whatever the output directory held before", async () => {
 - [ ] **Step 2: Run them to see them fail**
 
 Run: `bun test scripts/build.test.ts`
+
 Expected: FAIL — `Cannot find module './build.ts'`.
 
 - [ ] **Step 3: The placeholder page**
@@ -693,16 +664,19 @@ if (import.meta.main) {
 - [ ] **Step 5: Run the tests to see them pass**
 
 Run: `bun test scripts/build.test.ts`
+
 Expected: PASS, 4 tests.
 
 - [ ] **Step 6: Build for real**
 
 Run: `bun run build && ls dist`
+
 Expected: `app.js  app.js.map  index.html  style.css`.
 
 - [ ] **Step 7: Check**
 
 Run: `bun run check && bun test`
+
 Expected: exit 0; all tests pass.
 
 - [ ] **Step 8: Commit**
@@ -717,10 +691,10 @@ Suggested subject: `✨ Build an unminified bundle and the placeholder page into
 
 ### Task 6: The dev server
 
-Nothing here has a right answer worth unit-testing — it's plumbing over
-`build` and `headersForEveryPath`, which are tested. It's verified by hand.
+Nothing here has a right answer worth unit-testing — it's plumbing over `build` and `headersForEveryPath`, which are tested. It's verified by hand.
 
 **Files:**
+
 - Create: `scripts/dev.ts`
 
 - [ ] **Step 1: Implement**
@@ -776,6 +750,7 @@ console.log(`Serving dist/ at http://localhost:${PORT}`);
 - [ ] **Step 2: Check**
 
 Run: `bun run check`
+
 Expected: exit 0.
 
 - [ ] **Step 3: Verify the headers by hand**
@@ -783,18 +758,19 @@ Expected: exit 0.
 Run `bun run dev` in one terminal. In another:
 
 Run: `curl -sI http://localhost:3000/ | grep -i -E "content-security|referrer|nosniff"`
+
 Expected: the three headers, exactly as in `firebase.json`.
 
 Run: `curl -s --path-as-is -o /dev/null -w '%{http_code}\n' http://localhost:3000/../package.json`
-Expected: `404` — nothing outside `dist/` is served. (`--path-as-is` stops curl
-from collapsing the `..` itself before sending.)
+
+Expected: `404` — nothing outside `dist/` is served. (`--path-as-is` stops curl from collapsing the `..` itself before sending.)
 
 - [ ] **Step 4: Verify rebuilding by hand**
 
-With `bun run dev` still running, change the `<p>` text in
-`src/app/index.html`, then:
+With `bun run dev` still running, change the `<p>` text in `src/app/index.html`, then:
 
 Run: `curl -s http://localhost:3000/ | grep '<p>'`
+
 Expected: the new text. Revert the change and stop the server.
 
 - [ ] **Step 5: Commit**
@@ -809,10 +785,7 @@ Suggested subject: `🔨 Serve the build locally with production's headers`
 
 ### Task 7: 👤 Deploy credentials
 
-The deploy workflow needs a Google service account allowed to deploy to the
-`sans-notes` Hosting site, stored as the GitHub secret
-`FIREBASE_SERVICE_ACCOUNT_SANS_NOTES`. Firebase's CLI creates both, but only
-interactively, with a browser sign-in to GitHub.
+The deploy workflow needs a Google service account allowed to deploy to the `sans-notes` Hosting site, stored as the GitHub secret `FIREBASE_SERVICE_ACCOUNT_SANS_NOTES`. Firebase's CLI creates both, but only interactively, with a browser sign-in to GitHub.
 
 **Files:** none kept — the command's generated files are discarded.
 
@@ -824,25 +797,24 @@ Ask the maintainer to run, from the worktree:
 ! npx -y firebase-tools@15.37.0 init hosting:github
 ```
 
-Answers: repository `doingweb/sans-notes`; **no** to running a build script
-(the workflow in Task 8 builds); **no** to automatic deploys on merge (Task 8
-writes its own workflow).
+Answers: repository `doingweb/sans-notes`; **no** to running a build script (the workflow in Task 8 builds); **no** to automatic deploys on merge (Task 8 writes its own workflow).
 
 - [ ] **Step 2: Discard what it generated**
 
 Run: `git status --short`
-Expected: new files under `.github/workflows/` (such as
-`firebase-hosting-pull-request.yml`), and possibly a modified `firebase.json`.
 
-Delete the generated workflow files. If `firebase.json` changed, restore it with
-`git checkout -- firebase.json`. Then:
+Expected: new files under `.github/workflows/` (such as `firebase-hosting-pull-request.yml`), and possibly a modified `firebase.json`.
+
+Delete the generated workflow files. If `firebase.json` changed, restore it with `git checkout -- firebase.json`. Then:
 
 Run: `git status --short`
+
 Expected: clean.
 
 - [ ] **Step 3: Confirm the secret exists**
 
 Run: `gh secret list --repo doingweb/sans-notes`
+
 Expected: a row for `FIREBASE_SERVICE_ACCOUNT_SANS_NOTES`.
 
 ---
@@ -850,6 +822,7 @@ Expected: a row for `FIREBASE_SERVICE_ACCOUNT_SANS_NOTES`.
 ### Task 8: The deploy workflow
 
 **Files:**
+
 - Create: `.github/workflows/deploy.yml`
 
 - [ ] **Step 1: Write the workflow**
@@ -928,9 +901,7 @@ Suggested subject: `👷 Check, build, and deploy to Firebase Hosting on push to
 
 - [ ] **Step 3: 👤 Merge and push**
 
-This is the first deploy, and it replaces the M0 spike page on
-`sans-notes.web.app`. Ask the maintainer before merging. Then, from the main
-checkout:
+This is the first deploy, and it replaces the M0 spike page on `sans-notes.web.app`. Ask the maintainer before merging. Then, from the main checkout:
 
 ```bash
 git merge --ff-only <this-branch>
@@ -940,63 +911,61 @@ git push origin main
 - [ ] **Step 4: Watch the run**
 
 Run: `gh run watch --repo doingweb/sans-notes --exit-status`
-Expected: the run succeeds. If it fails, read `gh run view --log-failed` and
-fix on a new commit; don't re-run blindly.
+
+Expected: the run succeeds. If it fails, read `gh run view --log-failed` and fix on a new commit; don't re-run blindly.
 
 - [ ] **Step 5: Confirm the deploy**
 
 Run: `curl -s https://sans-notes.web.app/ | grep '<title>'`
+
 Expected: `<title>Sans Notes</title>`.
 
 Run: `curl -sI https://sans-notes.web.app/ | grep -i -E "content-security|referrer|nosniff"`
+
 Expected: the three headers, exactly as in `firebase.json`.
 
 ---
 
 ### Task 9: 👤 The custom domain
 
-Firebase has no CLI for custom domains, and the DNS is at Namecheap. Follow
-the `setup-firebase-app` skill's "Custom Domain" section; the specifics:
+Firebase has no CLI for custom domains, and the DNS is at Namecheap. Follow the `setup-firebase-app` skill's "Custom Domain" section; the specifics:
 
 - [ ] **Step 1: 👤 Add the domain in Firebase**
 
-The maintainer opens
-<https://console.firebase.google.com/project/sans-notes/hosting/sites/sans-notes/domains>
-→ **Add custom domain** → `sans.apps.theantes.family`.
+The maintainer opens <https://console.firebase.google.com/project/sans-notes/hosting/sites/sans-notes/domains> → **Add custom domain** → `sans.apps.theantes.family`.
 
 - [ ] **Step 2: 👤 Add the DNS record**
 
 In Namecheap's Advanced DNS for `theantes.family`, normally one record:
 
-| Type | Host | Value |
-| --- | --- | --- |
+| Type  | Host        | Value                |
+| ----- | ----------- | -------------------- |
 | CNAME | `sans.apps` | `sans-notes.web.app` |
 
-If the console asks for something else, follow the skill's "If the console
-asks for more" section.
+If the console asks for something else, follow the skill's "If the console asks for more" section.
 
 - [ ] **Step 3: Wait for DNS and the certificate**
 
 Run: `dig +short sans.apps.theantes.family CNAME`
+
 Expected: `sans-notes.web.app.`
 
 Run: `curl -sI https://sans.apps.theantes.family/ | head -1`
-Expected: `HTTP/2 200`. Certificate provisioning can take a while after DNS
-resolves; until then, curl reports a certificate error.
+
+Expected: `HTTP/2 200`. Certificate provisioning can take a while after DNS resolves; until then, curl reports a certificate error.
 
 ---
 
 ### Task 10: Prove the browser enforces the policy
 
-`curl` shows the header is sent; this shows Chrome obeys it. Use the Chrome
-DevTools tools if available, or ask the maintainer to run the console lines.
+`curl` shows the header is sent; this shows Chrome obeys it. Use the Chrome DevTools tools if available, or ask the maintainer to run the console lines.
 
 - [ ] **Step 1: The bundle runs**
 
 Open `https://sans.apps.theantes.family/` in Chrome. In the console:
 
 ```js
-document.body.dataset.app
+document.body.dataset.app;
 ```
 
 Expected: `"ready"` — `script-src 'self'` allowed the site's own bundle.
@@ -1004,42 +973,38 @@ Expected: `"ready"` — `script-src 'self'` allowed the site's own bundle.
 - [ ] **Step 2: Outbound connections are refused**
 
 ```js
-await fetch("/").then(() => "allowed", (error) => `blocked: ${error}`)
+await fetch("/").then(
+  () => "allowed",
+  (error) => `blocked: ${error}`,
+);
 ```
 
-Expected: `"blocked: TypeError: Failed to fetch"`, and the console shows a
-violation of `connect-src 'none'`.
+Expected: `"blocked: TypeError: Failed to fetch"`, and the console shows a violation of `connect-src 'none'`.
 
 - [ ] **Step 3: Nothing else was blocked**
 
-Expected: no other CSP violations in the console, and the page is styled
-(`style.css` loaded under `style-src 'self'`).
+Expected: no other CSP violations in the console, and the page is styled (`style.css` loaded under `style-src 'self'`).
 
 ---
 
 ### Task 11: Record M1 in the docs
 
 **Files:**
+
 - Modify: `docs/plan.md` (M1, M7, M8)
 
 - [ ] **Step 1: Move the deferred items to their milestones**
 
 In `docs/plan.md`:
 
-- **M1:** replace the build-script bullet with one saying `scripts/build.ts`
-  builds the app bundle and its static files, and later milestones add their
-  own entries. In the `firebase.json` bullet, drop the `/sw.js` exception and
-  `no-cache`.
-- **M7:** add "Add `sans-decrypt.mjs` as a `scripts/build.ts` entry, targeting
-  Node."
-- **M8:** add "Add the service worker as a `scripts/build.ts` entry, and give
-  `/sw.js` its own headers in `firebase.json`: `connect-src 'self'` so it can
-  fetch the app's files, and `Cache-Control: no-cache` so deploys reach
-  installed apps promptly."
+- **M1:** replace the build-script bullet with one saying `scripts/build.ts` builds the app bundle and its static files, and later milestones add their own entries. In the `firebase.json` bullet, drop the `/sw.js` exception and `no-cache`.
+- **M7:** add "Add `sans-decrypt.mjs` as a `scripts/build.ts` entry, targeting Node."
+- **M8:** add "Add the service worker as a `scripts/build.ts` entry, and give `/sw.js` its own headers in `firebase.json`: `connect-src 'self'` so it can fetch the app's files, and `Cache-Control: no-cache` so deploys reach installed apps promptly."
 
 - [ ] **Step 2: Check**
 
 Run: `bun run check`
+
 Expected: exit 0 (Biome checks the Markdown too).
 
 - [ ] **Step 3: Commit**
@@ -1052,9 +1017,7 @@ Suggested subject: `📝 Move the service worker and decrypt script build steps 
 
 - [ ] **Step 4: 👤 Merge and push**
 
-Ask first, then fast-forward `main` and push. The push deploys again — the
-site shouldn't change, which is itself a check that docs-only commits deploy
-cleanly.
+Ask first, then fast-forward `main` and push. The push deploys again — the site shouldn't change, which is itself a check that docs-only commits deploy cleanly.
 
 ---
 
@@ -1062,7 +1025,5 @@ cleanly.
 
 - `https://sans.apps.theantes.family/` serves the placeholder over HTTPS.
 - A push to `main` runs the checks and tests, and deploys only if they pass.
-- Task 10 passes: the bundle runs, `fetch` is blocked by `connect-src 'none'`,
-  and nothing else is.
-- `docs/plan.md` places the service-worker and decrypt-script steps in M8 and
-  M7.
+- Task 10 passes: the bundle runs, `fetch` is blocked by `connect-src 'none'`, and nothing else is.
+- `docs/plan.md` places the service-worker and decrypt-script steps in M8 and M7.
