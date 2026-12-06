@@ -1,0 +1,62 @@
+name: Deploy to Firebase Hosting
+
+# Checks, builds, and deploys the app to Firebase Hosting (project: sans-notes).
+#
+# Runs on:
+#   - push to main       -> every change that lands
+#   - workflow_dispatch  -> manual "Run workflow" button
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Only one deploy at a time; newer pushes cancel an in-flight run.
+concurrency:
+  group: deploy-hosting
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dev tooling
+        run: bun install --frozen-lockfile
+
+      - name: Check
+        run: |
+          bun run check
+          bun test
+
+      - name: Set up Node (for firebase-tools)
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      # Pinned like the rest of the toolchain, so a deploy can't change
+      # behavior because a new release came out.
+      - name: Install firebase-tools
+        run: npm install -g firebase-tools@15.37.0
+
+      # The secret arrives as an environment variable rather than being pasted
+      # into the script, so its contents are never parsed as shell syntax.
+      - name: Write service-account credentials
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SANS_NOTES }}
+        run: printf '%s' "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+
+      - name: Deploy
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: |
+          # firebase.json's `predeploy` runs `bun run build` here, so Bun has to
+          # be on PATH — which is why firebase-tools is installed on the runner
+          # rather than used through a deploy action.
+          firebase deploy --only hosting --project sans-notes --non-interactive
